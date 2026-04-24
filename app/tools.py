@@ -35,10 +35,12 @@ SOFT_SKILL_KEYWORDS = {
 
 
 def _normalize_text(text: str) -> str:
+    # 统一做小写和空白压缩，便于后续关键词匹配。
     return re.sub(r"\s+", " ", text.strip().lower())
 
 
 def _unique_keep_order(items: Iterable[str]) -> list[str]:
+    # 去重但保留原始顺序，避免输出重复技能项。
     seen = set()
     result = []
     for item in items:
@@ -49,6 +51,7 @@ def _unique_keep_order(items: Iterable[str]) -> list[str]:
 
 
 def _extract_matching_lines(job_text: str) -> list[str]:
+    # 从 JD 中挑出更像“要求/职责”的行，作为后续分析依据。
     lines = []
     for raw_line in job_text.splitlines():
         line = raw_line.strip(" -*\t")
@@ -61,6 +64,7 @@ def _extract_matching_lines(job_text: str) -> list[str]:
 
 
 def _extract_keyword_hits(source_text: str, keyword_map: dict[str, list[str]]) -> list[str]:
+    # 根据关键词词典，从文本里命中预设的技能标签。
     normalized = _normalize_text(source_text)
     hits = []
     for label, patterns in keyword_map.items():
@@ -70,6 +74,7 @@ def _extract_keyword_hits(source_text: str, keyword_map: dict[str, list[str]]) -
 
 
 def _phrase_in_profile(phrase: str, profile_text: str) -> bool:
+    # 先尝试整短语匹配；如果不命中，再退化为 token 级别的近似匹配。
     normalized_profile = _normalize_text(profile_text)
     lowered_phrase = phrase.lower()
     if lowered_phrase in normalized_profile:
@@ -85,7 +90,8 @@ def _phrase_in_profile(phrase: str, profile_text: str) -> bool:
 
 @function_tool
 def extract_requirements(job_text: str) -> str:
-    """Extract likely job requirements from a job description and return structured JSON."""
+    """从岗位描述中提取较可能的要求，并返回结构化 JSON。"""
+    # 这是第一个本地工具：把非结构化 JD 先整理成结构化字段。
     requirement_lines = _extract_matching_lines(job_text)
     hard_skills = _extract_keyword_hits(job_text, TECH_KEYWORDS)
     soft_skills = _extract_keyword_hits(job_text, SOFT_SKILL_KEYWORDS)
@@ -101,7 +107,8 @@ def extract_requirements(job_text: str) -> str:
 
 @function_tool
 def generate_gap_analysis(requirements: list[str], profile: str) -> str:
-    """Compare extracted requirements against a candidate profile and return structured JSON."""
+    """将岗位要求与候选人背景进行比对，并返回结构化 JSON。"""
+    # 这是第二个本地工具：把“岗位要求”和“候选人背景”做显式对比。
     matched = []
     missing = []
     for requirement in requirements:
