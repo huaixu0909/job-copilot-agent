@@ -1,15 +1,22 @@
 # job-copilot-agent
 
-这是一个用于 Day 1 学习的 AI Agent 入门项目，基于 OpenAI Agents SDK 实现。
+这是一个基于 OpenAI Agents SDK 的求职场景 RAG Agent 原型。
 
-## 项目目标
+## 当前版本实现了什么
 
-构建一个简单的求职分析 Agent，实现以下流程：
+这一版是第一版 RAG MVP，知识库只包含：
 
-1. 读取岗位 JD
-2. 提取其中较可能的技能要求
-3. 与候选人背景进行对比
-4. 输出简短的能力差距分析
+- 1 份简历
+- 2 个项目说明
+- 3 个岗位 JD
+
+当前重点支持 3 类问题：
+
+- 岗位差距分析
+- 面试回答生成
+- 简历优化建议
+
+所有回答都要求带来源说明。
 
 ## 项目结构
 
@@ -17,7 +24,13 @@
 app/
   agent.py
   main.py
+  rag.py
+  state.py
   tools.py
+knowledge_base/
+  jobs/
+  projects/
+  resume/
 README.md
 ```
 
@@ -40,33 +53,35 @@ LLM_API_KEY=your_api_key_here
 LLM_BASE_URL=https://aihubmix.com/v1
 ```
 
-程序会自动读取 `.env`。  
-如果设置了 `LLM_BASE_URL`，则会按兼容 OpenAI 的第三方服务方式进行调用，并切换到 `chat_completions` 模式。
+程序会自动读取 `.env`。如果设置了 `LLM_BASE_URL`，则会按兼容 OpenAI 的第三方服务方式调用，并切换到 `chat_completions` 模式。
 
-## 当前功能
+## RAG 工作流
 
-- 支持本地函数工具调用
-- 支持 Agent 指令编排
-- 支持基于工具的简单工作流
-- 支持从岗位描述中提取常见要求
-- 支持将岗位要求与候选人背景做缺口分析
+1. 识别用户问题类型
+2. 根据问题类型选择知识库范围
+3. 从本地知识库检索相关片段
+4. 必要时提取岗位要求并做差距分析
+5. 生成最终回答，并附来源说明
 
-## 这个 Demo 做了什么
+## 会话状态
 
-输入一段岗位描述和一段候选人背景后，Agent 会：
+程序会在项目根目录写入：
 
-1. 调用 `extract_requirements(job_text)` 提取岗位要求
-2. 调用 `generate_gap_analysis(requirements, profile)` 分析候选人匹配度
-3. 最终输出一份简洁报告，包括：
-   - 岗位概述
-   - 提取出的要求
-   - 候选人优势
-   - 主要差距
-   - 下一步行动建议
+```text
+.job_copilot_state.json
+```
 
-## 下一步建议
+它只保存最近几轮会话摘要，便于你继续追问，不会提交到 GitHub。
 
-- 增加 Streamlit Web 界面
-- 将输出保存为 JSON 文件
-- 增加自动化测试
-- 后续将关键词匹配升级为更强的结构化提取流程
+## 你现在可以直接测试的问题
+
+- “请根据知识库中的目标岗位和我的简历，帮我做岗位差距分析。”
+- “请根据知识库内容，帮我生成一段面试时的自我介绍。”
+- “请根据岗位要求，帮我优化我的项目经历表述。”
+
+## 后续建议
+
+- 用你的真实简历替换 `knowledge_base/resume/`
+- 用真实项目说明替换 `knowledge_base/projects/`
+- 用目标岗位 JD 替换 `knowledge_base/jobs/`
+- 下一步可以把本地关键词检索升级成向量检索
